@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATX Festival Smart Calendar</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome for category icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-pzlV9lTrl6vVbJWlVjbwNQtsH32yQK7d16tgT2EAFKKCrHvSJGpC1HXnQIzw3HGBH8rYJkxgPrwcloRw1Wnl1w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      /* Festival palette */
+      --sunset-gold: #F2A65A;
+      --austin-teal: #2AB7B7;
+      --live-music-red: #E74C3C;
+      --hill-green: #27AE60;
+      --deep-night: #2C3E50;
+      --cream: #FFF8E7;
+      /* Derived colours */
+      --background: var(--deep-night);
+      --card-bg: rgba(44, 62, 80, 0.8);
+      --panel-bg: rgba(44, 62, 80, 0.9);
+      --text-main: var(--cream);
+      --text-subtle: rgba(255, 255, 255, 0.8);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: linear-gradient(135deg, var(--deep-night) 0%, var(--austin-teal) 100%);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 1.2rem 2rem;
+      background: rgba(44, 62, 80, 0.6);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+    header h1 {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 1.8rem;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      padding: 1rem;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 280px;
+      background: var(--panel-bg);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-right: 1rem;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+    }
+    .sidebar h2 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.2rem;
+      margin-bottom: 0.8rem;
+    }
+    .sidebar button {
+      background: var(--austin-teal);
+      color: var(--deep-night);
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 0.8rem;
+      margin-bottom: 0.6rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .sidebar button:hover {
+      background: var(--sunset-gold);
+    }
+    .filters {
+      margin-bottom: 1rem;
+    }
+    .filters label {
+      display: block;
+      margin-bottom: 0.4rem;
+      cursor: pointer;
+    }
+    .filters input {
+      margin-right: 0.4rem;
+    }
+    .calendar {
+      flex: 1;
+      background: var(--panel-bg);
+      border-radius: 12px;
+      padding: 1rem;
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+    }
+    .calendar h2 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+    }
+    .days {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .day {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 0.7rem;
+      flex: 1 1 250px;
+      min-width: 260px;
+    }
+    .day h3 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.1rem;
+      margin-bottom: 0.5rem;
+      color: var(--sunset-gold);
+    }
+    .event {
+      background: var(--card-bg);
+      border-left: 4px solid var(--austin-teal);
+      padding: 0.5rem 0.7rem;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      position: relative;
+    }
+    .event.music { border-color: var(--austin-teal); }
+    .event.food { border-color: var(--live-music-red); }
+    .event.meetup { border-color: var(--hill-green); }
+    .event.other { border-color: var(--sunset-gold); }
+    .event .icon {
+      margin-right: 0.4rem;
+      color: var(--sunset-gold);
+      display: inline-block;
+      font-size: 0.8rem;
+    }
+    .event span.time {
+      font-size: 0.8rem;
+      color: var(--sunset-gold);
+    }
+    .event span.title {
+      font-weight: 600;
+      display: block;
+      margin-top: 0.1rem;
+    }
+    .event:hover {
+      background: rgba(255,255,255,0.08);
+    }
+    /* Modal styles */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--panel-bg);
+      padding: 1.5rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+    }
+    .modal-content h3 {
+      font-family: 'Montserrat', sans-serif;
+      margin-bottom: 0.5rem;
+    }
+    .modal-content p {
+      margin-bottom: 0.6rem;
+      color: var(--text-subtle);
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+    .modal-actions button {
+      padding: 0.4rem 0.8rem;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .add-btn {
+      background: var(--hill-green);
+      color: var(--deep-night);
+    }
+    .close-btn {
+      background: var(--live-music-red);
+      color: var(--cream);
+    }
+    /* My Plan list */
+    .myplan {
+      list-style: none;
+      padding: 0;
+      margin-top: 0.5rem;
+    }
+    .myplan li {
+      background: var(--card-bg);
+      border-left: 4px solid var(--sunset-gold);
+      padding: 0.5rem 0.7rem;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      position: relative;
+    }
+    .myplan li button {
+      position: absolute;
+      right: 0.4rem;
+      top: 0.4rem;
+      background: transparent;
+      border: none;
+      color: var(--live-music-red);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .controls {
+      margin-top: 1rem;
+    }
+    .controls button {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 0.5rem;
+    }
+    .export-btn { background: var(--sunset-gold); color: var(--deep-night); }
+    .hydrate-btn { background: var(--austin-teal); color: var(--deep-night); }
+    .clear-btn { background: var(--live-music-red); color: var(--cream); }
+    .message {
+      padding: 0.3rem 0.5rem;
+      background: rgba(231, 76, 60, 0.8);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      display: none;
+      color: var(--cream);
+      font-size: 0.85rem;
+    }
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        margin-right: 0;
+        margin-bottom: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="greeting">ATX Festival Smart Calendar</h1>
+    <p id="subGreeting" style="margin-top:0.2rem;font-size:0.85rem;color:var(--text-subtle);"></p>
+  </header>
+  <div class="container">
+    <div class="sidebar">
+      <h2>Filters</h2>
+      <div class="filters">
+        <label><input type="checkbox" name="category" value="music" checked> <i class="fa-solid fa-music"></i> Music</label>
+        <label><input type="checkbox" name="category" value="food" checked> <i class="fa-solid fa-utensils"></i> Food &amp; Drink</label>
+        <label><input type="checkbox" name="category" value="meetup" checked> <i class="fa-solid fa-user-group"></i> Meetups &amp; Parties</label>
+        <label><input type="checkbox" name="category" value="other" checked> <i class="fa-solid fa-star"></i> Other</label>
+      </div>
+      <h2>My Plan</h2>
+      <div id="planMessage" class="message"></div>
+      <ul id="myPlanList" class="myplan"></ul>
+      <div class="controls">
+        <button class="export-btn" id="exportBtn">Export .ics</button>
+        <button class="hydrate-btn" id="hydrateBtn">Add Hydration Breaks</button>
+        <button class="clear-btn" id="clearPlanBtn">Clear Plan</button>
+      </div>
+      <p style="margin-top:auto;font-size:0.7rem;color:var(--text-subtle);">This tool is for personal use only. Not affiliated with or endorsed by Austin City Limits®.</p>
+    </div>
+    <div class="calendar">
+      <h2>Festival Schedule (Weekends 1 &amp; 2)</h2>
+      <div id="daysContainer" class="days"></div>
+    </div>
+  </div>
+  
+  <!-- Event Modal -->
+  <div id="eventModal" class="modal">
+    <div class="modal-content">
+      <h3 id="modalTitle"></h3>
+      <p id="modalTime"></p>
+      <p id="modalDescription"></p>
+      <div class="modal-actions">
+        <button class="add-btn" id="addToPlanBtn">Add to My Plan</button>
+        <button class="close-btn" id="closeModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // Sample events for ACL 2025 (fictional lineup)
+    const events = [
+      {
+        id: 'fri1-001',
+        day: 'Friday, Oct 3',
+        category: 'music',
+        title: 'Morning Yoga Session @ Barton Lawn',
+        start: '10:00',
+        end: '11:00',
+        description: 'Start your day with a guided yoga class in the park hosted by local instructors.',
+      },
+      {
+        id: 'fri1-002',
+        day: 'Friday, Oct 3',
+        category: 'food',
+        title: 'Food Court Tour: Tacos & BBQ',
+        start: '12:00',
+        end: '13:00',
+        description: 'Explore Austin flavours with this curated tour of ACL Eats vendors. Sample tacos, BBQ and local desserts.',
+      },
+      {
+        id: 'fri1-003',
+        day: 'Friday, Oct 3',
+        category: 'music',
+        title: 'Sabrina Carpenter on Lady Bird Stage',
+        start: '17:30',
+        end: '19:00',
+        description: 'Pop sensation Sabrina Carpenter kicks off the evening with her chart-topping hits.',
+      },
+      {
+        id: 'fri1-004',
+        day: 'Friday, Oct 3',
+        category: 'music',
+        title: 'Tyler, The Creator on Zilker Stage',
+        start: '20:00',
+        end: '21:30',
+        description: 'Hip-hop icon Tyler, The Creator closes out Friday night with an explosive set.',
+      },
+      {
+        id: 'fri1-005',
+        day: 'Friday, Oct 3',
+        category: 'meetup',
+        title: 'Rainey Street Afterparty',
+        start: '22:00',
+        end: '01:00',
+        description: 'Head to Rainey Street for live DJs and late-night bites.',
+      },
+      {
+        id: 'sat1-001',
+        day: 'Saturday, Oct 4',
+        category: 'other',
+        title: 'ATX Market & Art Fair',
+        start: '10:00',
+        end: '12:00',
+        description: 'Browse local art, crafts and festival merch at the ATX market.',
+      },
+      {
+        id: 'sat1-002',
+        day: 'Saturday, Oct 4',
+        category: 'music',
+        title: 'Doja Cat on Barton Springs Stage',
+        start: '18:00',
+        end: '19:30',
+        description: 'Doja Cat brings her signature energy and visuals to the stage.',
+      },
+      {
+        id: 'sat1-003',
+        day: 'Saturday, Oct 4',
+        category: 'meetup',
+        title: 'Sunset Photo Meetup @ Hilltop',
+        start: '19:45',
+        end: '20:15',
+        description: 'Meet fellow festival-goers for a golden hour photo session overlooking downtown Austin.',
+      },
+      {
+        id: 'sun1-001',
+        day: 'Sunday, Oct 5',
+        category: 'food',
+        title: 'Brunch & Mimosas @ Food Court',
+        start: '11:00',
+        end: '12:00',
+        description: 'Enjoy brunch offerings from local vendors with complimentary mimosa samples.',
+      },
+      {
+        id: 'sun1-002',
+        day: 'Sunday, Oct 5',
+        category: 'music',
+        title: 'The Strokes on Lady Bird Stage',
+        start: '17:00',
+        end: '18:30',
+        description: 'Iconic band The Strokes perform their greatest hits for an unforgettable closing set.',
+      },
+      {
+        id: 'sun1-003',
+        day: 'Sunday, Oct 5',
+        category: 'other',
+        title: 'Wellness Wind-down Yoga',
+        start: '19:00',
+        end: '20:00',
+        description: 'Unwind after an amazing weekend with restorative yoga under the stars.',
+      },
+      // Weekend Two
+      {
+        id: 'fri2-001',
+        day: 'Friday, Oct 10',
+        category: 'food',
+        title: 'Coffee Crawl with Local Roasters',
+        start: '10:30',
+        end: '11:30',
+        description: 'Sample cold brew and espresso drinks from Austin’s best roasters.',
+      },
+      {
+        id: 'fri2-002',
+        day: 'Friday, Oct 10',
+        category: 'music',
+        title: 'Norah Jones on Zilker Stage',
+        start: '16:00',
+        end: '17:15',
+        description: 'Relax with Norah Jones’ smooth vocals and band.',
+      },
+      {
+        id: 'fri2-003',
+        day: 'Friday, Oct 10',
+        category: 'meetup',
+        title: 'Craft Beer Tasting @ Brew Garden',
+        start: '18:00',
+        end: '19:00',
+        description: 'Taste local craft brews with a cicerone-led tasting.',
+      },
+      {
+        id: 'sat2-001',
+        day: 'Saturday, Oct 11',
+        category: 'music',
+        title: 'Blink-182 on Lady Bird Stage',
+        start: '19:30',
+        end: '21:00',
+        description: 'Pop-punk legends Blink-182 rock the stage with classic hits.',
+      },
+      {
+        id: 'sat2-002',
+        day: 'Saturday, Oct 11',
+        category: 'food',
+        title: 'Dessert Crawl at ACL Sweets',
+        start: '20:00',
+        end: '21:00',
+        description: 'Sample mini cakes, rolled ice cream and churros at the sweet tent.',
+      },
+      {
+        id: 'sun2-001',
+        day: 'Sunday, Oct 12',
+        category: 'music',
+        title: 'Reneé Rapp on Barton Springs Stage',
+        start: '15:30',
+        end: '16:45',
+        description: 'Broadway and pop star Reneé Rapp gives a powerhouse performance.',
+      },
+      {
+        id: 'sun2-002',
+        day: 'Sunday, Oct 12',
+        category: 'meetup',
+        title: 'Farewell Jam & Group Photo',
+        start: '18:00',
+        end: '18:45',
+        description: 'Gather with new friends for one last jam session and group photo to commemorate ACL weekend 2.',
+      },
+    ];
+
+    // Utility: parse hh:mm to minutes
+    function toMinutes(time) {
+      const [h, m] = time.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    // Render calendar days and events
+    const daysContainer = document.getElementById('daysContainer');
+    const categoryCheckboxes = document.querySelectorAll('input[name="category"]');
+    let myPlan = JSON.parse(localStorage.getItem('myPlan')) || [];
+    const myPlanList = document.getElementById('myPlanList');
+    const planMessage = document.getElementById('planMessage');
+    
+    function groupByDay(arr) {
+      return arr.reduce((acc, ev) => {
+        (acc[ev.day] = acc[ev.day] || []).push(ev);
+        return acc;
+      }, {});
+    }
+    
+    function renderCalendar() {
+      daysContainer.innerHTML = '';
+      const activeCategories = Array.from(categoryCheckboxes).filter(ch => ch.checked).map(ch => ch.value);
+      const grouped = groupByDay(events.filter(ev => activeCategories.includes(ev.category)));
+      Object.keys(grouped).forEach(day => {
+        const dayDiv = document.createElement('div');
+        dayDiv.classList.add('day');
+        const h3 = document.createElement('h3');
+        h3.textContent = day;
+        dayDiv.appendChild(h3);
+        grouped[day].sort((a,b) => toMinutes(a.start) - toMinutes(b.start)).forEach(ev => {
+          const evDiv = document.createElement('div');
+          evDiv.classList.add('event', ev.category);
+          evDiv.dataset.id = ev.id;
+          // insert category icon
+          const iconSpan = document.createElement('span');
+          iconSpan.classList.add('icon');
+          // choose appropriate icon for category
+          let iconClass = '';
+          switch(ev.category) {
+            case 'music': iconClass = 'fa-music'; break;
+            case 'food': iconClass = 'fa-utensils'; break;
+            case 'meetup': iconClass = 'fa-user-group'; break;
+            default: iconClass = 'fa-star';
+          }
+          iconSpan.innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+          evDiv.appendChild(iconSpan);
+          // time span
+          const timeSpan = document.createElement('span');
+          timeSpan.classList.add('time');
+          timeSpan.textContent = `${ev.start} – ${ev.end}`;
+          evDiv.appendChild(timeSpan);
+          // title span
+          const titleSpan = document.createElement('span');
+          titleSpan.classList.add('title');
+          titleSpan.textContent = ev.title;
+          evDiv.appendChild(titleSpan);
+          evDiv.addEventListener('click', () => openModal(ev.id));
+          dayDiv.appendChild(evDiv);
+        });
+        daysContainer.appendChild(dayDiv);
+      });
+    }
+
+    // Render my plan
+    function renderMyPlan() {
+      myPlanList.innerHTML = '';
+      if (myPlan.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'No events added yet.';
+        li.style.background = 'transparent';
+        li.style.borderLeft = 'none';
+        myPlanList.appendChild(li);
+      } else {
+        myPlan.forEach(item => {
+          const li = document.createElement('li');
+          const title = document.createElement('span');
+          title.textContent = `${item.day} • ${item.start} – ${item.end} • ${item.title}`;
+          li.appendChild(title);
+          const removeBtn = document.createElement('button');
+          removeBtn.textContent = '×';
+          removeBtn.title = 'Remove from My Plan';
+          removeBtn.addEventListener('click', () => {
+            myPlan = myPlan.filter(ev => ev.id !== item.id);
+            savePlan();
+            renderMyPlan();
+          });
+          li.appendChild(removeBtn);
+          myPlanList.appendChild(li);
+        });
+      }
+    }
+
+    function savePlan() {
+      localStorage.setItem('myPlan', JSON.stringify(myPlan));
+    }
+    
+    // Modal logic
+    const modal = document.getElementById('eventModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalTime = document.getElementById('modalTime');
+    const modalDesc = document.getElementById('modalDescription');
+    let currentEvent = null;
+    
+    function openModal(eventId) {
+      const ev = events.find(e => e.id === eventId);
+      if (!ev) return;
+      currentEvent = ev;
+      modalTitle.textContent = ev.title;
+      modalTime.textContent = `${ev.day} • ${ev.start} – ${ev.end}`;
+      modalDesc.textContent = ev.description;
+      modal.classList.add('active');
+    }
+    
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+    
+    document.getElementById('addToPlanBtn').addEventListener('click', () => {
+      if (!currentEvent) return;
+      // check conflict
+      const conflict = myPlan.some(ev => ev.day === currentEvent.day && (toMinutes(ev.start) < toMinutes(currentEvent.end) && toMinutes(currentEvent.start) < toMinutes(ev.end)));
+      if (conflict) {
+        showMessage('This event conflicts with one already in your plan.');
+      } else {
+        myPlan.push(currentEvent);
+        savePlan();
+        renderMyPlan();
+        showMessage('Event added to your plan!');
+        modal.classList.remove('active');
+      }
+    });
+
+    function showMessage(msg) {
+      planMessage.textContent = msg;
+      planMessage.style.display = 'block';
+      setTimeout(() => {
+        planMessage.style.display = 'none';
+      }, 3000);
+    }
+
+    // Category filter change
+    categoryCheckboxes.forEach(cb => cb.addEventListener('change', () => {
+      renderCalendar();
+    }));
+    
+    // Export to .ics
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (myPlan.length === 0) {
+        showMessage('Add at least one event to export.');
+        return;
+      }
+      let ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//ATX Festival//Smart Calendar//EN\n';
+      myPlan.forEach(ev => {
+        const uid = ev.id + '@atxfest';
+        const startDateTime = formatICSDate(ev.day, ev.start);
+        const endDateTime = formatICSDate(ev.day, ev.end);
+        ics += 'BEGIN:VEVENT\n';
+        ics += 'UID:' + uid + '\n';
+        ics += 'DTSTAMP:' + getNowICS() + '\n';
+        ics += 'DTSTART:' + startDateTime + '\n';
+        ics += 'DTEND:' + endDateTime + '\n';
+        ics += 'SUMMARY:' + escapeICS(ev.title) + '\n';
+        ics += 'DESCRIPTION:' + escapeICS(ev.description) + '\n';
+        ics += 'END:VEVENT\n';
+      });
+      ics += 'END:VCALENDAR';
+      const blob = new Blob([ics], { type: 'text/calendar' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ATX_Festival_MyPlan.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+    
+    function getNowICS() {
+      const now = new Date();
+      return now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    }
+    function formatICSDate(dayStr, timeStr) {
+      // Parse day string (e.g., 'Friday, Oct 3') to date
+      const parts = dayStr.split(', ')[1].split(' ');
+      const monthStr = parts[0];
+      const dayNum = parseInt(parts[1]);
+      const monthMap = { Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6, Jul:7, Aug:8, Sep:9, Oct:10, Nov:11, Dec:12 };
+      const month = monthMap[monthStr];
+      const year = 2025;
+      const [h,m] = timeStr.split(':').map(Number);
+      const date = new Date(Date.UTC(year, month - 1, dayNum, h, m));
+      return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    }
+    function escapeICS(text) {
+      return text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    }
+    
+    // Hydration break insertion
+    document.getElementById('hydrateBtn').addEventListener('click', () => {
+      // Insert hydration breaks at 14:00–14:15 on each festival day if not conflicting
+      const uniqueDays = [...new Set(events.map(ev => ev.day))];
+      uniqueDays.forEach(day => {
+        const breakEvent = {
+          id: 'hydration-' + day,
+          day: day,
+          category: 'other',
+          title: 'Hydration Break',
+          start: '14:00',
+          end: '14:15',
+          description: 'Time to refill your water bottle and take a breather.',
+        };
+        const conflict = myPlan.some(ev => ev.day === breakEvent.day && (toMinutes(ev.start) < toMinutes(breakEvent.end) && toMinutes(breakEvent.start) < toMinutes(ev.end)));
+        if (!conflict) {
+          // avoid duplicates
+          const exists = myPlan.some(ev => ev.id === breakEvent.id);
+          if (!exists) myPlan.push(breakEvent);
+        }
+      });
+      savePlan();
+      renderMyPlan();
+      showMessage('Hydration breaks added!');
+    });
+    
+    // Clear plan
+    document.getElementById('clearPlanBtn').addEventListener('click', () => {
+      myPlan = [];
+      savePlan();
+      renderMyPlan();
+      showMessage('Your plan has been cleared.');
+    });
+    
+    // Initial render
+    renderCalendar();
+    renderMyPlan();
+
+    // Dynamic greeting based on local time
+    function updateGreeting() {
+      const now = new Date();
+      const hour = now.getHours();
+      let greeting;
+      if (hour < 12) greeting = 'Good Morning';
+      else if (hour < 18) greeting = 'Good Afternoon';
+      else greeting = 'Good Evening';
+      document.getElementById('greeting').textContent = `${greeting}, ATX Fan!`;
+      document.getElementById('subGreeting').textContent = "Here's what's on your agenda.";
+    }
+    updateGreeting();
+  </script>
+</body>
+</html>
